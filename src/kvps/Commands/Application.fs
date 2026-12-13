@@ -128,6 +128,16 @@ module Application =
 
     cla.OnExecuteAsync(exec)
 
+  let aboutCmd (sp: ServiceProvider) (cla: CommandLineApplication) =
+    let cla = cla |> descr "About the application."
+
+    let exec (cts) =
+      kvps.Help.appDescription true |> Console.writeLine
+
+      System.Threading.Tasks.Task.CompletedTask
+
+    cla.OnExecuteAsync(exec)
+
   let dbCmd (sp: ServiceProvider) (cla: CommandLineApplication) =
     let cla = cla |> descr "DB management."
 
