@@ -229,3 +229,49 @@ module Encryption =
     | buffer ->
       ProtectedData.Unprotect(buffer, null, DataProtectionScope.CurrentUser)
       |> Strings.fromBytes
+
+module Nuget =
+  open Tk.Nuget
+
+  [<Literal>]
+  let packageId = "kvps-cli"
+
+  let private client () = new NugetClient()
+
+  let getUpgradeVersion (currentVersion) =
+    match client () |> _.GetUpgradeVersionAsync(packageId, currentVersion, false).Result with
+    | null -> None
+    | x -> Some x
+
+module Help =
+  let appDescription checkVersion =
+    let attrs = Reflection.getAsm () |> Reflection.getAttrs
+    let copyright = Reflection.getCopyrightValue attrs
+    let vsn = Reflection.getVersionValue attrs
+
+    let nugetInfo =
+      match checkVersion with
+      | true ->
+        vsn
+        |> Option.bind Nuget.getUpgradeVersion
+        |> Option.map (sprintf "An upgrade is available: %s")
+      | false -> Some "To check for updates, use the about command."
+
+    let header =
+      [ Nuget.packageId |> Strings.cyan
+        "A key/value pair management tool" |> Strings.yellow
+        "" ]
+
+    let meta =
+      [ vsn |> Option.map (sprintf "Version %s" >> Strings.yellow)
+        nugetInfo |> Option.map Strings.green
+        copyright |> Option.map Strings.yellow ]
+      |> Seq.flattenSomes
+      |> List.ofSeq
+
+    let footer = [ "Repo: https://github.com/tonycknight/kvps-cli" |> Strings.yellow ]
+
+    footer
+    |> List.append meta
+    |> List.append header
+    |> Strings.join Environment.NewLine

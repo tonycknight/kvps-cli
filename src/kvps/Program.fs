@@ -25,35 +25,6 @@ module ProgramBootstrap =
       .AddSingleton(typedefof<KeyValues.IKeyValueImporter>, typedefof<KeyValues.KeyValueImporter>)
       .BuildServiceProvider()
 
-  let internal appDescription () =
-    let attrs = getAsm () |> getAttrs
-    let copyright = getCopyrightValue attrs
-    let vsn = getVersionValue attrs
-
-    let nugetInfo =
-      vsn
-      |> Option.bind Nuget.getUpgradeVersion
-      |> Option.map (sprintf "An upgrade is available: %s")
-
-    let header =
-      [ Nuget.packageId |> Strings.cyan
-        "A key/value pair management tool" |> Strings.yellow
-        "" ]
-
-    let meta =
-      [ vsn |> Option.map (sprintf "Version %s" >> Strings.yellow)
-        nugetInfo |> Option.map Strings.green
-        copyright |> Option.map Strings.yellow ]
-      |> Seq.flattenSomes
-      |> List.ofSeq
-
-    let footer = [ "Repo: https://github.com/tonycknight/kvps-cli" |> Strings.yellow ]
-
-    footer
-    |> List.append meta
-    |> List.append header
-    |> Strings.join Environment.NewLine
-
 module Program =
 
   [<EntryPoint>]
@@ -66,7 +37,7 @@ module Program =
 
       use app = new CommandLineApplication()
       app.Name <- appName
-      app.Description <- ProgramBootstrap.appDescription ()
+      app.Description <- Help.appDescription false
       app.UnrecognizedArgumentHandling <- UnrecognizedArgumentHandling.Throw
       app.MakeSuggestionsInErrorMessage <- true
 
@@ -79,6 +50,7 @@ module Program =
       app.Command("del", Commands.Application.deleteKeyCmd sp) |> ignore
       app.Command("list", Commands.Application.listKeysCmd sp) |> ignore
       app.Command("db", Commands.Application.dbCmd sp) |> ignore
+      app.Command("about", Commands.Application.aboutCmd sp) |> ignore
 
       app.OnExecute(fun () -> app.ShowHelp())
 
